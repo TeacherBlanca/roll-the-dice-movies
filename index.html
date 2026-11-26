@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roll the Dice: Movie Pitch Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cinzel, Oswald, and Inter for cinema & UI typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=Oswald:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            cinema: ['Cinzel', 'serif'],
+            billing: ['Oswald', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#0c0b0e',
+              card: '#16141a',
+              border: '#2b2633',
+              gold: '#eab308',
+              goldLight: '#fde047',
+              crimson: '#be123c',
+              velvet: '#881337'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Cinema & 3D Dice Styles */
+    body {
+      background-color: #0c0b0e;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(190, 18, 60, 0.14) 0%, transparent 55%),
+        radial-gradient(circle at 85% 90%, rgba(234, 179, 8, 0.08) 0%, transparent 45%);
+      color: #f3f4f6;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Marquee Glow */
+    .marquee-glow {
+      box-shadow: 0 0 25px rgba(234, 179, 8, 0.2), inset 0 0 12px rgba(234, 179, 8, 0.1);
+    }
+
+    /* 3D Dice Stage & Cube */
+    .dice-scene {
+      width: 112px;
+      height: 112px;
+      perspective: 700px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 640px) {
+      .dice-scene {
+        width: 124px;
+        height: 124px;
+      }
+    }
+
+    .dice-cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .dice-cube.rolling {
+      transition: transform 0.75s cubic-bezier(0.18, 0.89, 0.32, 1.15);
+    }
+
+    .dice-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      border: 2px solid rgba(234, 179, 8, 0.35);
+      background: linear-gradient(145deg, #221f29 0%, #131117 100%);
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.85), 0 6px 14px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      backface-visibility: hidden;
+      user-select: none;
+    }
+
+    .dice-cube.locked .dice-face {
+      border-color: #eab308;
+      box-shadow: inset 0 0 16px rgba(234, 179, 8, 0.28), 0 0 14px rgba(234, 179, 8, 0.25);
+    }
+
+    /* Cube Face Transforms (Half of 112px = 56px, Half of 124px = 62px) */
+    .face-0 { transform: rotateY(0deg) translateZ(56px); }
+    .face-1 { transform: rotateY(90deg) translateZ(56px); }
+    .face-2 { transform: rotateY(180deg) translateZ(56px); }
+    .face-3 { transform: rotateY(-90deg) translateZ(56px); }
+    .face-4 { transform: rotateX(90deg) translateZ(56px); }
+    .face-5 { transform: rotateX(-90deg) translateZ(56px); }
+
+    @media (min-width: 640px) {
+      .face-0 { transform: rotateY(0deg) translateZ(62px); }
+      .face-1 { transform: rotateY(90deg) translateZ(62px); }
+      .face-2 { transform: rotateY(180deg) translateZ(62px); }
+      .face-3 { transform: rotateY(-90deg) translateZ(62px); }
+      .face-4 { transform: rotateX(90deg) translateZ(62px); }
+      .face-5 { transform: rotateX(-90deg) translateZ(62px); }
+    }
+
+    /* Movie Poster Film Grain Overlay */
+    .poster-grain {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+
+    .billing-text {
+      letter-spacing: 0.06em;
+      line-height: 1.15;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #16141a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3b3347;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-black">
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-studio-card border border-amber-500/60 text-amber-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-medium">
+      <span id="toastIcon">🎬</span>
+      <span id="toastMessage">Saved to Studio Slate!</span>
+    </div>
+  </div>
+
+  <!-- Header / Marquee Bar -->
+  <header class="border-b border-studio-border bg-studio-card/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-black flex items-center justify-center shadow-lg shadow-amber-500/20 font-bold text-xl">
+          🎬
+        </div>
+        <div>
+          <h1 class="font-cinema text-lg sm:text-2xl font-bold tracking-wider text-amber-400 leading-tight">
+            ROLL THE DICE
+          </h1>
+          <p class="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-gray-400 font-medium">
+            Movie Pitch Studio
+          </p>
+        </div>
+      </div>
+
+      <!-- Studio Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="slateDrawerBtn" onclick="toggleSlateModal()" class="px-3 py-2 rounded-xl bg-studio-bg border border-studio-border hover:border-amber-500/50 text-xs sm:text-sm font-medium text-gray-200 flex items-center gap-2 transition">
+          <span>🎞️</span>
+          <span>Studio Slate</span>
+          <span id="slateCountBadge" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 font-bold">0</span>
+        </button>
+
+        <button id="soundToggleBtn" onclick="toggleSound()" title="Toggle Sound Effects" class="p-2.5 rounded-xl bg-studio-bg border border-studio-border hover:border-amber-500/50 text-gray-200 transition" aria-label="Toggle Sound">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+
+    <!-- LEFT COLUMN: 6 Movie Element Dice & Pitch Controls (7 cols on lg) -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+
+      <!-- Round & Roll Action Bar -->
+      <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 marquee-glow flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-center sm:text-left">
+          <div class="flex items-center justify-center sm:justify-start gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+            <span class="text-xs font-semibold uppercase tracking-widest text-amber-400">Pitch Round #<span id="roundNumber">1</span></span>
+          </div>
+          <p class="text-xs sm:text-sm text-gray-300 mt-1">
+            Lock dice you love, then use up to <strong class="text-amber-300">2 Re-rolls</strong> to refine your blockbuster!
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 w-full sm:w-auto justify-center">
+          <button id="rollBtn" onclick="handleRollDice()" class="flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-300 text-black font-bold text-sm sm:text-base shadow-lg shadow-amber-500/25 active:scale-95 transition flex items-center justify-center gap-2">
+            <span>🎲</span>
+            <span id="rollBtnLabel">Roll All Dice</span>
+            <span id="rerollsBadge" class="ml-1 px-2 py-0.5 rounded-full bg-black/20 text-xs font-extrabold">2 Left</span>
+          </button>
+
+          <button id="newRoundBtn" onclick="startNewRound()" title="Start Fresh Pitch Round" class="px-3.5 py-3 rounded-xl bg-studio-bg border border-studio-border hover:border-rose-500/60 text-gray-300 hover:text-white text-xs sm:text-sm font-semibold transition">
+            New Pitch
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Movie Element Dice Grid -->
+      <div id="diceGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Pitch Yourself & Studio Exec Evaluation Card -->
+      <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-cinema text-base sm:text-lg font-bold text-amber-400 flex items-center gap-2">
+              <span>🎙️</span> Pitch to Studio Executives
+            </h2>
+            <p class="text-xs text-gray-400">Optional: Customize the title or write your own elevator pitch before greenlighting.</p>
+          </div>
+          <button onclick="toggleCustomInputs()" id="togglePitchEditorBtn" class="text-xs px-3 py-1.5 rounded-lg bg-studio-bg border border-studio-border hover:border-amber-500/50 text-amber-300 font-medium transition">
+            + Add Custom Pitch
+          </button>
+        </div>
+
+        <!-- Optional Custom Title & Elevator Pitch Drawer -->
+        <div id="customPitchFields" class="hidden space-y-3 pt-1 border-t border-studio-border/60">
+          <div>
+            <label for="customTitleInput" class="block text-xs font-medium text-gray-400 mb-1">Custom Movie Title (overrides auto-title)</label>
+            <input id="customTitleInput" type="text" maxlength="55" oninput="renderPoster()" placeholder="e.g., Midnight at the Lunar Bistro..." class="w-full px-3.5 py-2 rounded-xl bg-studio-bg border border-studio-border focus:border-amber-500 focus:outline-none text-sm text-white placeholder-gray-600" />
+          </div>
+          <div>
+            <label for="customPitchInput" class="block text-xs font-medium text-gray-400 mb-1">Your Elevator Pitch (Execs will read this!)</label>
+            <textarea id="customPitchInput" rows="2" maxlength="240" placeholder="Picture 'Inception' meets 'Ratatouille', except nobody knows who the real chef is..." class="w-full px-3.5 py-2 rounded-xl bg-studio-bg border border-studio-border focus:border-amber-500 focus:outline-none text-sm text-white placeholder-gray-600 resize-none"></textarea>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="pitchToExecutives()" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-studio-crimson hover:from-rose-600 hover:to-rose-700 text-white font-semibold text-sm shadow-lg shadow-rose-900/40 active:scale-95 transition flex items-center justify-center gap-2">
+            <span>🏛️</span> Pitch to Studio Execs
+          </button>
+
+          <button onclick="saveCurrentPoster()" class="px-4 py-2.5 rounded-xl bg-studio-bg border border-amber-500/40 hover:bg-amber-500/10 text-amber-300 font-semibold text-sm transition flex items-center justify-center gap-2">
+            <span>⭐</span> Save to Slate
+          </button>
+
+          <button onclick="copyPitchText()" class="px-3.5 py-2.5 rounded-xl bg-studio-bg border border-studio-border hover:border-gray-500 text-gray-300 text-sm transition flex items-center justify-center gap-1.5" title="Copy Pitch to Clipboard">
+            <span>📋</span> <span class="hidden sm:inline">Copy Pitch</span>
+          </button>
+        </div>
+
+        <!-- Studio Executive Verdict Box -->
+        <div id="execVerdictBox" class="hidden rounded-xl bg-studio-bg border border-amber-500/35 p-4 space-y-3 transition-all">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-2.5">
+            <div class="flex items-center gap-2.5">
+              <span id="execVerdictBadge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                GREENLIT!
+              </span>
+              <span id="execSynergyTag" class="text-xs text-amber-300 font-medium">✨ High-Concept Synergy</span>
+            </div>
+            <div class="flex items-center gap-4 text-xs sm:text-sm font-bold">
+              <span id="criticScoreDisplay" class="text-rose-400">🍅 88% Fresh</span>
+              <span id="boxOfficeDisplay" class="text-emerald-400">💵 $142M Est.</span>
+            </div>
+          </div>
+          <p id="execQuoteText" class="text-xs sm:text-sm text-gray-200 italic leading-relaxed">
+            "I don't know how you pitched this with a straight face, kid, but merchandising is already printing the toys."
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: Dynamic Theatrical Movie Poster (5 cols on lg) -->
+    <section class="lg:col-span-5 flex flex-col">
+      <div id="moviePosterCard" class="rounded-2xl overflow-hidden border-2 border-amber-500/40 shadow-2xl flex flex-col justify-between min-h-[560px] p-5 sm:p-7 relative poster-grain transition-all duration-500" style="background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 55%, #090d16 100%);">
+
+        <!-- Top Poster Header: Genre Pill & Tagline -->
+        <div class="text-center space-y-2 z-10">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 border border-white/15 backdrop-blur-sm text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+            <span id="posterGenreIcon">🕵️‍♂️</span>
+            <span id="posterGenreLabel">SCI-FI NOIR</span>
+          </div>
+          <p id="posterTagline" class="text-xs sm:text-sm italic tracking-wide text-amber-100/90 font-medium px-2">
+            "In the neon rain, memories are the deadliest contraband."
+          </p>
+        </div>
+
+        <!-- Centerpiece Artwork & Dynamic Title -->
+        <div class="my-5 flex flex-col items-center text-center z-10 space-y-4">
+          <!-- Emblem Showcase -->
+          <div id="posterArtworkRing" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-black/40 border-2 border-amber-400/50 shadow-inner flex items-center justify-center relative">
+            <span id="posterHeroEmoji" class="text-5xl sm:text-6xl drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">👨‍🍳</span>
+            <span id="posterPropBadge" class="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-studio-card border border-amber-400/60 flex items-center justify-center text-xl shadow-lg" title="Key MacGuffin">📼</span>
+          </div>
+
+          <!-- Movie Title -->
+          <div class="space-y-1 max-w-md">
+            <h2 id="posterTitle" class="font-cinema text-2xl sm:text-3xl font-black uppercase tracking-wider text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] leading-tight">
+              THE LAST SOUFFLÉ OF SECTOR 9
+            </h2>
+            <p id="posterSubtitle" class="text-[11px] uppercase tracking-[0.25em] text-amber-300/90 font-semibold">
+              An Original Motion Picture
+            </p>
+          </div>
+
+          <!-- 3-Sentence Synopsis Box -->
+          <div class="bg-black/45 backdrop-blur-md border border-white/10 rounded-xl p-3.5 sm:p-4 text-left w-full">
+            <p id="posterSynopsis" class="text-xs sm:text-sm text-gray-100 leading-relaxed">
+              Synopsis loading...
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom Poster: Element Pills + Hollywood Billing Block -->
+        <div class="space-y-3 z-10">
+          <!-- Rolled Elements Summary Strip -->
+          <div id="posterElementsStrip" class="flex flex-wrap justify-center gap-1.5 text-[10px] sm:text-[11px]">
+            <!-- Filled dynamically -->
+          </div>
+
+          <!-- Classic Theatrical Billing Block -->
+          <div class="pt-2.5 border-t border-white/15 text-center font-billing uppercase text-[10px] sm:text-[11px] text-gray-300/80 billing-text">
+            <p>
+              SILVER SCREEN PICTURES PRESENTS A <span class="text-amber-300/90">ROLL THE DICE</span> PRODUCTION
+              <span id="posterBillingLead">STARRING THE DISGRACED CHEF</span> &bull;
+              SET IN <span id="posterBillingSetting">THE UNDERWATER RESEARCH BASE</span> &bull;
+              FEATURING <span id="posterBillingProp">A CASSETTE TAPE</span> &bull;
+              TWIST CONSULTATION BY <span class="text-amber-300/90">ACADEMY DICE GUILD</span>
+            </p>
+            <p class="mt-1 text-amber-400/90 font-semibold tracking-[0.22em]">
+              COMING SOON TO THEATERS &amp; IMAX
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: Dice Face Inspector -->
+  <div id="dieInspectorModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeInspectorModal(event)">
+    <div class="bg-studio-card border border-amber-500/50 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-studio-border pb-3">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">Dice Reference</span>
+          <h3 id="inspectorTitle" class="font-cinema text-xl font-bold text-white">Dice 1: Genre</h3>
+        </div>
+        <button onclick="closeInspectorModal()" class="w-8 h-8 rounded-lg bg-studio-bg hover:bg-rose-600/20 text-gray-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+      <p class="text-xs text-gray-400">All 6 faces on this dice (current rolled face is highlighted):</p>
+      <div id="inspectorFacesList" class="grid grid-cols-1 gap-2">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Saved Studio Slate Gallery -->
+  <div id="slateModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="toggleSlateModal(event)">
+    <div class="bg-studio-card border border-amber-500/50 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between p-5 border-b border-studio-border">
+        <div>
+          <h3 class="font-cinema text-xl font-bold text-amber-400">🎞️ Saved Studio Slate</h3>
+          <p class="text-xs text-gray-400">Compare your greenlit movie concepts from this session.</p>
+        </div>
+        <button onclick="toggleSlateModal()" class="w-9 h-9 rounded-xl bg-studio-bg hover:bg-rose-600/20 text-gray-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div id="slateGalleryContainer" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. MOVIE ELEMENT DICE DATA (6 DICE x 6 FACES = 36 DISTINCT ELEMENTS)
+     * =========================================================================
+     */
+    const DICE_DEFINITIONS = [
+      {
+        id: 'genre',
+        number: 1,
+        category: 'Genre',
+        badgeColor: 'text-cyan-300',
+        faces: [
+          {
+            label: 'Sci-Fi Noir',
+            icon: '🕵️‍♂️',
+            titleNoun: 'Neon Eclipse',
+            tagline: 'In the acid rain, memories are the deadliest contraband.',
+            gradient: 'linear-gradient(160deg, #090d16 0%, #1e1b4b 55%, #0f172a 100%)',
+            accentBorder: '#38bdf8'
+          },
+          {
+            label: 'Rom-Com',
+            icon: '💘',
+            titleNoun: 'Love at First Disaster',
+            tagline: 'Two hopeless opposites. One catastrophic schedule.',
+            gradient: 'linear-gradient(160deg, #4c0519 0%, #881337 55%, #1f101b 100%)',
+            accentBorder: '#fb7185'
+          },
+          {
+            label: 'Psychological Thriller',
+            icon: '🧠',
+            titleNoun: 'Fractured Glass',
+            tagline: 'Trust nobody—especially your own reflection.',
+            gradient: 'linear-gradient(160deg, #111827 0%, #374151 50%, #030712 100%)',
+            accentBorder: '#94a3b8'
+          },
+          {
+            label: 'Spaghetti Western',
+            icon: '🤠',
+            titleNoun: 'Fistful of Stardust',
+            tagline: 'Justice rides in at high noon with nothing left to lose.',
+            gradient: 'linear-gradient(160deg, #451a03 0%, #78350f 55%, #1c1008 100%)',
+            accentBorder: '#f59e0b'
+          },
+          {
+            label: 'Cosmic Horror',
+            icon: '🐙',
+            titleNoun: 'Whispers Beyond the Void',
+            tagline: 'Some doors were locked for a reason.',
+            gradient: 'linear-gradient(160deg, #1e1035 0%, #3b0764 55%, #090514 100%)',
+            accentBorder: '#c084fc'
+          },
+          {
+            label: 'Mockumentary',
+            icon: '🎥',
+            titleNoun: 'Strictly Unscripted',
+            tagline: 'The cameras never stopped rolling. Unfortunately.',
+            gradient: 'linear-gradient(160deg, #064e3b 0%, #115e59 55%, #071917 100%)',
+            accentBorder: '#34d399'
+          }
+        ]
+      },
+      {
+        id: 'protagonist',
+        number: 2,
+        category: 'Protagonist',
+        badgeColor: 'text-amber-300',
+        faces: [
+          {
+            label: 'Disgraced Chef',
+            icon: '👨‍🍳',
+            subjectPhrase: 'a disgraced Michelin-star chef',
+            titlePart: 'The Last Soufflé'
+          },
+          {
+            label: 'Time-Traveling Librarian',
+            icon: '📚',
+            subjectPhrase: 'an anxious time-traveling librarian',
+            titlePart: 'Overdue in Eternity'
+          },
+          {
+            label: 'Sentient Toaster',
+            icon: '🍞',
+            subjectPhrase: 'a fiercely philosophical sentient toaster',
+            titlePart: 'Crumb of Destiny'
+          },
+          {
+            label: 'Retired Jewel Thief',
+            icon: '💎',
+            subjectPhrase: 'a velvet-gloved retired jewel thief',
+            titlePart: 'One Final Carat'
+          },
+          {
+            label: 'Overworked Barista',
+            icon: '☕',
+            subjectPhrase: 'a sleep-deprived night-shift barista',
+            titlePart: 'Espresso Midnight'
+          },
+          {
+            label: 'Victorian Ghost',
+            icon: '👻',
+            subjectPhrase: 'a dramatic 19th-century Victorian ghost',
+            titlePart: 'Phantom of Parlor B'
+          }
+        ]
+      },
+      {
+        id: 'setting',
+        number: 3,
+        category: 'Setting',
+        badgeColor: 'text-emerald-300',
+        faces: [
+          {
+            label: 'Underwater Research Base',
+            icon: '🌊',
+            locationPhrase: 'a pressurized underwater research base',
+            titlePlace: 'Beneath the Abyss'
+          },
+          {
+            label: '1980s Shopping Mall',
+            icon: '🕹️',
+            locationPhrase: 'a neon-drenched 1980s shopping mall',
+            titlePlace: 'Starlight Plaza ’86'
+          },
+          {
+            label: 'Haunted Space Station',
+            icon: '🛸',
+            locationPhrase: 'an abandoned, haunted orbital space station',
+            titlePlace: 'Station Echo-9'
+          },
+          {
+            label: 'Tiny Alpine Village',
+            icon: '🏔️',
+            locationPhrase: 'a snowbound, secretive Alpine village',
+            titlePlace: 'Shadow of Mont Blanc'
+          },
+          {
+            label: 'Subterranean Subway System',
+            icon: '🚇',
+            locationPhrase: 'a labyrinthine subterranean subway system',
+            titlePlace: 'The Midnight Express Line'
+          },
+          {
+            label: 'Luxury Cruise Ship',
+            icon: '🚢',
+            locationPhrase: 'an ultra-exclusive luxury cruise ship',
+            titlePlace: 'Deck 13 at Sea'
+          }
+        ]
+      },
+      {
+        id: 'incident',
+        number: 4,
+        category: 'Inciting Incident',
+        badgeColor: 'text-rose-300',
+        faces: [
+          {
+            label: 'Mistaken Identity',
+            icon: '🎭',
+            incidentPhrase: 'gets swept into a high-stakes case of mistaken identity'
+          },
+          {
+            label: 'A Heist Gone Wrong',
+            icon: '🚨',
+            incidentPhrase: 'becomes trapped in the fallout of a heist gone catastrophically wrong'
+          },
+          {
+            label: 'Stranded in a Blizzard',
+            icon: '❄️',
+            incidentPhrase: 'is cut off from civilization after being stranded in a historic blizzard'
+          },
+          {
+            label: 'Inherited a Cursed Relic',
+            icon: '🏺',
+            incidentPhrase: 'reluctantly inherits a bizarrely cursed family relic'
+          },
+          {
+            label: 'Witnessed a Secret Cover-Up',
+            icon: '👁️',
+            incidentPhrase: 'accidentally witnesses an elite syndicate cover-up'
+          },
+          {
+            label: '24 Hours to Save the Town',
+            icon: '⏳',
+            incidentPhrase: 'discovers they have less than 24 hours to save everyone from total ruin'
+          }
+        ]
+      },
+      {
+        id: 'prop',
+        number: 5,
+        category: 'Key Prop / MacGuffin',
+        badgeColor: 'text-purple-300',
+        faces: [
+          {
+            label: 'A Cassette Tape',
+            icon: '📼',
+            propPhrase: 'a cryptic magnetic cassette tape'
+          },
+          {
+            label: 'An Unopened Letter',
+            icon: '✉️',
+            propPhrase: 'a wax-sealed, unopened letter'
+          },
+          {
+            label: 'A Glowing Briefcase',
+            icon: '💼',
+            propPhrase: 'a handcuffed, humming glowing briefcase'
+          },
+          {
+            label: 'A Golden Rubber Duck',
+            icon: '🦆',
+            propPhrase: 'an inexplicably heavy golden rubber duck'
+          },
+          {
+            label: 'A Map Tattooed on a Cat',
+            icon: '🐈',
+            propPhrase: 'a secret treasure map tattooed on a grumpy stray cat'
+          },
+          {
+            label: 'A Broken Pocket Watch',
+            icon: '⏱️',
+            propPhrase: 'a silver pocket watch ticking backward'
+          }
+        ]
+      },
+      {
+        id: 'twist',
+        number: 6,
+        category: 'Plot Twist / Tone',
+        badgeColor: 'text-yellow-300',
+        faces: [
+          {
+            label: 'Everyone is a Clone',
+            icon: '🧬',
+            twistSentence: 'Just as alliances shatter, a chilling revelation proves that every single person involved is actually a clone.'
+          },
+          {
+            label: 'Musical Numbers Break Out',
+            icon: '🎶',
+            twistSentence: 'Whenever tensions reach a boiling point, the entire cast inexplicably erupts into elaborate, full-choreography musical numbers.'
+          },
+          {
+            label: 'Told in Reverse Chronology',
+            icon: '⏪',
+            twistSentence: 'Unfolding entirely in reverse chronology, every clue rewinds the truth until the shocking opening moment makes complete sense.'
+          },
+          {
+            label: 'The Villain is the Narrator',
+            icon: '🎙️',
+            twistSentence: 'In a meta-cinematic turn, the soothing omniscient narrator guiding the audience turns out to be the mastermind villain.'
+          },
+          {
+            label: "It's All a Live TV Show",
+            icon: '📺',
+            twistSentence: 'In the final act, the walls literally drop away to expose that the entire ordeal has been broadcast as a hit live reality TV show.'
+          },
+          {
+            label: 'Heartwarming Tearjerker Ending',
+            icon: '🥹',
+            twistSentence: 'Against all odds, the chaos melts away into an unforgettable, deeply human tearjerker finale that leaves audiences cheering through tears.'
+          }
+        ]
+      }
+    ];
+
+    // Cube rotations needed to bring each face index (0..5) to the front
+    const FACE_ROTATIONS = [
+      { x: 0, y: 0 },     // Face 0 (Front)
+      { x: 0, y: -90 },   // Face 1 (Right)
+      { x: 0, y: -180 },  // Face 2 (Back)
+      { x: 0, y: 90 },    // Face 3 (Left)
+      { x: -90, y: 0 },   // Face 4 (Top)
+      { x: 90, y: 0 }     // Face 5 (Bottom)
+    ];
+
+    /**
+     * =========================================================================
+     * 2. GAME STATE
+     * =========================================================================
+     */
+    const state = {
+      round: 1,
+      rerollsLeft: 6,
+      isRolling: false,
+      soundEnabled: true,
+      diceValues: [0, 0, 0, 0, 0, 0],     // Current face index (0..5) for each of the 6 dice
+      spinCounters: [0, 0, 0, 0, 0, 0],   // Cumulative 360deg spin multiplier for smooth tumbling
+      locked: [false, false, false, false, false, false],
+      savedSlate: []
+    };
+
+    /**
+     * =========================================================================
+     * 3. WEB AUDIO API SOUND SYNTHESIZER (NO EXTERNAL AUDIO FILES)
+     * =========================================================================
+     */
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playDiceClatterSound() {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        // Synthesize 7 rapid wooden/resin dice clack impulses over 0.65s
+        const now = ctx.currentTime;
+        const hits = [0, 0.08, 0.17, 0.28, 0.40, 0.53, 0.65];
+
+        hits.forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+
+          osc.type = 'triangle';
+          const baseFreq = 260 + Math.random() * 240 - idx * 12;
+          osc.frequency.setValueAtTime(baseFreq, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(90, now + offset + 0.045);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(950, now + offset);
+
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.linearRampToValueAtTime(0.22 / (1 + idx * 0.12), now + offset + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.055);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.06);
+        });
+      } catch (err) {
+        // Silently ignore audio restriction errors
+      }
+    }
+
+    function playLockSound(isLocking) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isLocking ? 520 : 390, now);
+        osc.frequency.exponentialRampToValueAtTime(isLocking ? 780 : 280, now + 0.08);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      } catch (err) {}
+    }
+
+    function playFanfareSound(isHit) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = isHit ? [440, 554.37, 659.25, 880] : [330, 311.13, 277.18];
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = isHit ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+          gain.gain.linearRampToValueAtTime(0.14, now + idx * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.28);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.3);
+        });
+      } catch (err) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      showToast(state.soundEnabled ? 'Studio sound effects enabled' : 'Sound effects muted', state.soundEnabled ? '🔊' : '🔇');
+    }
+
+    /**
+     * =========================================================================
+     * 4. RENDERING & 3D DICE INTERACTIONS
+     * =========================================================================
+     */
+    function buildDiceGrid() {
+      const grid = document.getElementById('diceGrid');
+      grid.innerHTML = '';
+
+      DICE_DEFINITIONS.forEach((dice, dieIndex) => {
+        const card = document.createElement('div');
+        card.className = 'bg-studio-card border border-studio-border rounded-2xl p-3.5 flex flex-col items-center justify-between gap-3 transition hover:border-amber-500/40';
+        card.id = `dice-card-${dieIndex}`;
+
+        // Category Header
+        const header = document.createElement('div');
+        header.className = 'w-full flex items-center justify-between text-xs';
+        header.innerHTML = `
+          <span class="font-bold uppercase tracking-wider ${dice.badgeColor}">${dice.number}. ${dice.category}</span>
+          <button onclick="openInspectorModal(${dieIndex})" class="text-[11px] text-gray-400 hover:text-amber-300 underline decoration-dotted" title="Inspect all 6 faces">
+            6 Faces
+          </button>
+        `;
+
+        // 3D Cube Scene
+        const scene = document.createElement('div');
+        scene.className = 'dice-scene my-1';
+        scene.title = 'Click to inspect all 6 faces';
+        scene.onclick = () => openInspectorModal(dieIndex);
+
+        const cube = document.createElement('div');
+        cube.className = 'dice-cube';
+        cube.id = `dice-cube-${dieIndex}`;
+
+        dice.faces.forEach((face, faceIndex) => {
+          const faceEl = document.createElement('div');
+          faceEl.className = `dice-face face-${faceIndex}`;
+          faceEl.innerHTML = `
+            <span class="text-2xl sm:text-3xl mb-1 drop-shadow">${face.icon}</span>
+            <span class="text-[11px] sm:text-xs font-bold leading-tight text-gray-100">${face.label}</span>
+          `;
+          cube.appendChild(faceEl);
+        });
+
+        scene.appendChild(cube);
+
+        // Lock Toggle Button
+        const lockBtn = document.createElement('button');
+        lockBtn.id = `lock-btn-${dieIndex}`;
+        lockBtn.onclick = () => toggleDieLock(dieIndex);
+        lockBtn.className = 'w-full py-2 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-studio-bg border-studio-border text-gray-300 hover:border-amber-500/50';
+        lockBtn.innerHTML = `<span>🔓</span> <span>Lock Dice</span>`;
+
+        card.appendChild(header);
+        card.appendChild(scene);
+        card.appendChild(lockBtn);
+        grid.appendChild(card);
+      });
+    }
+
+    function updateDiceTransforms(animate = true) {
+      DICE_DEFINITIONS.forEach((_, dieIndex) => {
+        const cube = document.getElementById(`dice-cube-${dieIndex}`);
+        const lockBtn = document.getElementById(`lock-btn-${dieIndex}`);
+        const card = document.getElementById(`dice-card-${dieIndex}`);
+        if (!cube) return;
+
+        const faceIdx = state.diceValues[dieIndex];
+        const targetRot = FACE_ROTATIONS[faceIdx];
+        const spin = state.spinCounters[dieIndex] * 360;
+
+        if (animate && !state.locked[dieIndex]) {
+          cube.classList.add('rolling');
+        } else {
+          cube.classList.remove('rolling');
+        }
+
+        cube.style.transform = `rotateX(${targetRot.x + spin}deg) rotateY(${targetRot.y + spin}deg)`;
+
+        if (state.locked[dieIndex]) {
+          cube.classList.add('locked');
+          card.classList.add('border-amber-500/70', 'bg-amber-950/10');
+          lockBtn.className = 'w-full py-2 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-amber-500/20 border-amber-500 text-amber-300';
+          lockBtn.innerHTML = `<span>🔒</span> <span>Locked</span>`;
+        } else {
+          cube.classList.remove('locked');
+          card.classList.remove('border-amber-500/70', 'bg-amber-950/10');
+          lockBtn.className = 'w-full py-2 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-studio-bg border-studio-border text-gray-300 hover:border-amber-500/50';
+          lockBtn.innerHTML = `<span>🔓</span> <span>Lock Dice</span>`;
+        }
+      });
+
+      // Update Roll Button UI
+      const rollBtn = document.getElementById('rollBtn');
+      const rollBtnLabel = document.getElementById('rollBtnLabel');
+      const rerollsBadge = document.getElementById('rerollsBadge');
+      const anyLocked = state.locked.some(Boolean);
+
+      rerollsBadge.textContent = `${state.rerollsLeft} Left`;
+
+      if (state.rerollsLeft <= 0) {
+        rollBtn.disabled = true;
+        rollBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        rollBtnLabel.textContent = 'No Re-rolls Left';
+      } else {
+        rollBtn.disabled = false;
+        rollBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        rollBtnLabel.textContent = anyLocked ? 'Re-roll Unlocked' : 'Re-roll Dice';
+      }
+    }
+
+    function toggleDieLock(dieIndex) {
+      if (state.isRolling) return;
+      state.locked[dieIndex] = !state.locked[dieIndex];
+      playLockSound(state.locked[dieIndex]);
+      updateDiceTransforms(false);
+    }
+
+    function handleRollDice() {
+      if (state.isRolling || state.rerollsLeft <= 0) return;
+
+      const unlockedIndices = state.locked
+        .map((isLocked, idx) => (!isLocked ? idx : -1))
+        .filter(idx => idx !== -1);
+
+      if (unlockedIndices.length === 0) {
+        showToast('All 6 dice are locked! Unlock at least one dice to re-roll.', '🔒');
+        return;
+      }
+
+      state.isRolling = true;
+      state.rerollsLeft -= 1;
+      document.getElementById('execVerdictBox').classList.add('hidden');
+
+      playDiceClatterSound();
+
+      // Roll each unlocked dice to a random face (0..5) and add full 360 tumble spins
+      unlockedIndices.forEach(idx => {
+        state.diceValues[idx] = Math.floor(Math.random() * 6);
+        state.spinCounters[idx] += 2;
+      });
+
+      updateDiceTransforms(true);
+
+      setTimeout(() => {
+        state.isRolling = false;
+        renderPoster();
+      }, 780);
+    }
+
+    function startNewRound() {
+      if (state.isRolling) return;
+      state.round += 1;
+      state.rerollsLeft = 6;
+      state.locked = [false, false, false, false, false, false];
+      document.getElementById('roundNumber').textContent = state.round;
+      document.getElementById('customTitleInput').value = '';
+      document.getElementById('customPitchInput').value = '';
+      document.getElementById('execVerdictBox').classList.add('hidden');
+
+      playDiceClatterSound();
+
+      for (let i = 0; i < 6; i++) {
+        state.diceValues[i] = Math.floor(Math.random() * 6);
+        state.spinCounters[i] += 2;
+      }
+
+      updateDiceTransforms(true);
+      setTimeout(() => {
+        renderPoster();
+      }, 780);
+    }
+
+    /**
+     * =========================================================================
+     * 5. DYNAMIC MOVIE POSTER & SYNOPSIS GENERATOR
+     * =========================================================================
+     */
+    function getCurrentRolledElements() {
+      return DICE_DEFINITIONS.map((dice, idx) => ({
+        category: dice.category,
+        ...dice.faces[state.diceValues[idx]]
+      }));
+    }
+
+    function generateMovieTitle(elements) {
+      const customTitle = document.getElementById('customTitleInput')?.value.trim();
+      if (customTitle) return customTitle;
+
+      const [genre, protagonist, setting, incident, prop] = elements;
+      const patterns = [
+        `${protagonist.titlePart}: ${setting.titlePlace}`,
+        `${genre.titleNoun} at ${setting.titlePlace}`,
+        `${protagonist.titlePart} & ${prop.label}`,
+        `The Secret of ${setting.titlePlace}`
+      ];
+      // Deterministic selection based on current dice indices so title stays consistent while editing
+      const hash = state.diceValues.reduce((acc, v, i) => acc + v * (i + 1), 0);
+      return patterns[hash % patterns.length];
+    }
+
+    function generateSynopsis(elements) {
+      const [genre, protagonist, setting, incident, prop, twist] = elements;
+
+      const sentence1 = `Set inside ${setting.locationPhrase}, this ${genre.label.toLowerCase()} follows ${protagonist.subjectPhrase} who ${incident.incidentPhrase}.`;
+      const sentence2 = `Armed only with ${prop.propPhrase}, they must outmaneuver desperate rivals before everything spirals out of control.`;
+      const sentence3 = twist.twistSentence;
+
+      return `${sentence1} ${sentence2} ${sentence3}`;
+    }
+
+    function renderPoster() {
+      const elements = getCurrentRolledElements();
+      const [genre, protagonist, setting, incident, prop, twist] = elements;
+
+      const posterCard = document.getElementById('moviePosterCard');
+      posterCard.style.background = genre.gradient;
+      posterCard.style.borderColor = genre.accentBorder;
+
+      document.getElementById('posterGenreIcon').textContent = genre.icon;
+      document.getElementById('posterGenreLabel').textContent = genre.label;
+      document.getElementById('posterTagline').textContent = `"${genre.tagline}"`;
+
+      document.getElementById('posterHeroEmoji').textContent = protagonist.icon;
+      document.getElementById('posterPropBadge').textContent = prop.icon;
+      document.getElementById('posterPropBadge').title = `Key Prop: ${prop.label}`;
+
+      const title = generateMovieTitle(elements);
+      document.getElementById('posterTitle').textContent = title;
+      document.getElementById('posterSubtitle').textContent = `A ${genre.label} Motion Picture`;
+
+      document.getElementById('posterSynopsis').textContent = generateSynopsis(elements);
+
+      // Render Element Pills Strip
+      const strip = document.getElementById('posterElementsStrip');
+      strip.innerHTML = elements
+        .map(el => `
+          <span class="px-2 py-1 rounded-md bg-black/50 border border-white/10 text-gray-200 flex items-center gap-1">
+            <span>${el.icon}</span>
+            <span>${el.label}</span>
+          </span>
+        `)
+        .join('');
+
+      // Billing Block
+      document.getElementById('posterBillingLead').textContent = `STARRING THE ${protagonist.label.toUpperCase()}`;
+      document.getElementById('posterBillingSetting').textContent = setting.label.toUpperCase();
+      document.getElementById('posterBillingProp').textContent = prop.label.toUpperCase();
+    }
+
+    /**
+     * =========================================================================
+     * 6. STUDIO EXECUTIVE EVALUATOR ("PITCH YOURSELF MODE")
+     * =========================================================================
+     */
+    function toggleCustomInputs() {
+      const fields = document.getElementById('customPitchFields');
+      const btn = document.getElementById('togglePitchEditorBtn');
+      const isHidden = fields.classList.contains('hidden');
+      if (isHidden) {
+        fields.classList.remove('hidden');
+        btn.textContent = '− Hide Pitch Editor';
+      } else {
+        fields.classList.add('hidden');
+        btn.textContent = '+ Add Custom Pitch';
+      }
+    }
+
+    function pitchToExecutives() {
+      const elements = getCurrentRolledElements();
+      const [genre, protagonist, setting, incident, prop, twist] = elements;
+      const customPitch = document.getElementById('customPitchInput').value.trim();
+      const customTitle = document.getElementById('customTitleInput').value.trim();
+
+      // Calculate synergy & audience appeal score
+      let score = 62 + Math.floor(Math.random() * 16);
+      let synergyLabel = '🎬 Bold Original Concept';
+
+      // Thematic Synergy Bonuses
+      if (
+        (genre.label === 'Sci-Fi Noir' && setting.label === 'Haunted Space Station') ||
+        (genre.label === 'Cosmic Horror' && setting.label === 'Underwater Research Base') ||
+        (genre.label === 'Spaghetti Western' && setting.label === 'Tiny Alpine Village') ||
+        (genre.label === 'Rom-Com' && setting.label === '1980s Shopping Mall') ||
+        (genre.label === 'Mockumentary' && protagonist.label === 'Sentient Toaster')
+      ) {
+        score += 18;
+        synergyLabel = '🔥 Perfect Genre-Setting Synergy!';
+      } else if (twist.label === 'Musical Numbers Break Out' || prop.label === 'A Map Tattooed on a Cat') {
+        score += 11;
+        synergyLabel = '⚡ Viral Cult-Classic Potential';
+      }
+
+      // Bonus for writing a custom elevator pitch or title
+      if (customPitch.length >= 15) score += 9;
+      if (customTitle.length >= 3) score += 4;
+
+      score = Math.min(99, Math.max(38, score));
+      const isFresh = score >= 65;
+      const boxOffice = Math.round((score * 2.4) + (Math.random() * 45));
+
+      const execQuotesHit = [
+        `"${protagonist.label} inside ${setting.locationPhrase}? Genius. We're greenlighting a trilogy and a theme park ride before lunch."`,
+        `"The moment you mentioned ${prop.label.toLowerCase()} leading into '${twist.label}', the boardroom erupted in applause. Sign the deal!"`,
+        `"Critics are going to eat up this ${genre.label}—especially that third-act twist. Get me Oscar-caliber cinematography immediately."`
+      ];
+
+      const execQuotesMixed = [
+        `"It's wildly chaotic—a ${protagonist.label.toLowerCase()} dealing with ${incident.label.toLowerCase()}? Risky, kid, but streaming algorithms love weird."`,
+        `"I don't totally understand why ${prop.label.toLowerCase()} is central to the plot, yet I can't stop thinking about it. Keep the budget tight!"`
+      ];
+
+      const quotePool = isFresh ? execQuotesHit : execQuotesMixed;
+      const selectedQuote = quotePool[Math.floor(Math.random() * quotePool.length)];
+
+      // Render Verdict Box
+      const box = document.getElementById('execVerdictBox');
+      const badge = document.getElementById('execVerdictBadge');
+      box.classList.remove('hidden');
+
+      if (isFresh) {
+        badge.textContent = 'GREENLIT!';
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else {
+        badge.textContent = 'INDIE CULT DEAL';
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+
+      document.getElementById('execSynergyTag').textContent = synergyLabel;
+      document.getElementById('criticScoreDisplay').textContent = `🍅 ${score}% Fresh`;
+      document.getElementById('boxOfficeDisplay').textContent = `💵 $${boxOffice}M Est.`;
+      document.getElementById('execQuoteText').textContent = customPitch
+        ? `${selectedQuote} (Exec Note on your pitch: "Loved the '${customPitch.slice(0, 42)}${customPitch.length > 42 ? '...' : ''}' angle!")`
+        : selectedQuote;
+
+      playFanfareSound(isFresh);
+    }
+
+    /**
+     * =========================================================================
+     * 7. SAVED SLATE GALLERY, INSPECTOR MODAL & CLIPBOARD UTILITIES
+     * =========================================================================
+     */
+    function saveCurrentPoster() {
+      const elements = getCurrentRolledElements();
+      const title = generateMovieTitle(elements);
+      const synopsis = generateSynopsis(elements);
+      const customPitch = document.getElementById('customPitchInput').value.trim();
+
+      // Prevent duplicate consecutive saves with exact same title & dice
+      const signature = `${title}-${state.diceValues.join(',')}`;
+      if (state.savedSlate.some(item => item.signature === signature)) {
+        showToast('This movie pitch is already on your Studio Slate!', '🎞️');
+        return;
+      }
+
+      state.savedSlate.unshift({
+        id: Date.now(),
+        signature,
+        title,
+        synopsis,
+        customPitch,
+        elements,
+        diceValues: [...state.diceValues]
+      });
+
+      document.getElementById('slateCountBadge').textContent = state.savedSlate.length;
+      showToast(`"${title}" added to Studio Slate!`, '⭐');
+    }
+
+    function toggleSlateModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('slateModal');
+      const isHidden = modal.classList.contains('hidden');
+      if (isHidden) {
+        renderSlateGallery();
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function renderSlateGallery() {
+      const container = document.getElementById('slateGalleryContainer');
+      if (state.savedSlate.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-10 text-gray-400 space-y-2">
+            <p class="text-3xl">🎞️</p>
+            <p class="text-sm font-medium">Your Studio Slate is currently empty.</p>
+            <p class="text-xs text-gray-500">Roll a winning movie combo and click "Save to Slate" to build your lineup!</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.savedSlate
+        .map(item => {
+          const [genre, protagonist, , , prop] = item.elements;
+          return `
+            <div class="rounded-xl border border-studio-border p-4 flex flex-col justify-between gap-3 relative overflow-hidden" style="background: ${genre.gradient}">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-amber-300 font-bold">
+                  <span>${genre.icon} ${genre.label}</span>
+                  <span>${protagonist.icon} ${prop.icon}</span>
+                </div>
+                <h4 class="font-cinema text-base font-bold text-white leading-snug">${item.title}</h4>
+                <p class="text-xs text-gray-200/90 leading-relaxed">${item.synopsis}</p>
+                ${item.customPitch ? `<p class="text-[11px] italic text-amber-200 bg-black/35 p-2 rounded-lg">Pitch: "${item.customPitch}"</p>` : ''}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                <button onclick="loadSavedPoster(${item.id})" class="text-xs font-semibold text-amber-300 hover:underline">
+                  Load onto Poster
+                </button>
+                <button onclick="deleteSavedPoster(${item.id})" class="text-xs text-rose-300 hover:text-rose-200">
+                  Remove
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function loadSavedPoster(id) {
+      const found = state.savedSlate.find(item => item.id === id);
+      if (!found) return;
+      state.diceValues = [...found.diceValues];
+      document.getElementById('customTitleInput').value = found.title;
+      document.getElementById('customPitchInput').value = found.customPitch || '';
+      updateDiceTransforms(false);
+      renderPoster();
+      toggleSlateModal();
+      showToast(`Loaded "${found.title}" onto main poster`, '🎬');
+    }
+
+    function deleteSavedPoster(id) {
+      state.savedSlate = state.savedSlate.filter(item => item.id !== id);
+      document.getElementById('slateCountBadge').textContent = state.savedSlate.length;
+      renderSlateGallery();
+    }
+
+    function openInspectorModal(dieIndex) {
+      const dice = DICE_DEFINITIONS[dieIndex];
+      const currentFace = state.diceValues[dieIndex];
+      document.getElementById('inspectorTitle').textContent = `Dice ${dice.number}: ${dice.category}`;
+
+      const list = document.getElementById('inspectorFacesList');
+      list.innerHTML = dice.faces
+        .map((face, idx) => {
+          const isCurrent = idx === currentFace;
+          return `
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${isCurrent ? 'bg-amber-500/15 border-amber-500 text-amber-200' : 'bg-studio-bg border-studio-border text-gray-300'}">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">${face.icon}</span>
+                <span class="text-sm font-semibold">${face.label}</span>
+              </div>
+              ${isCurrent ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-500 text-black">Rolled</span>' : `<span class="text-xs text-gray-500">Face #${idx + 1}</span>`}
+            </div>
+          `;
+        })
+        .join('');
+
+      document.getElementById('dieInspectorModal').classList.remove('hidden');
+    }
+
+    function closeInspectorModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      document.getElementById('dieInspectorModal').classList.add('hidden');
+    }
+
+    function copyPitchText() {
+      const elements = getCurrentRolledElements();
+      const title = generateMovieTitle(elements);
+      const synopsis = generateSynopsis(elements);
+      const breakdown = elements.map(e => `${e.category}: ${e.label}`).join(' | ');
+      const fullText = `🎬 ${title.toUpperCase()}\n(${breakdown})\n\n${synopsis}`;
+
+      // Fallback-safe clipboard copy for iFrame environments
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = fullText;
+      tempTextArea.style.position = 'fixed';
+      tempTextArea.style.left = '-9999px';
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Movie pitch copied to clipboard!', '📋');
+      } catch (err) {
+        showToast('Unable to copy automatically.', '⚠️');
+      }
+      document.body.removeChild(tempTextArea);
+    }
+
+    let toastTimeout = null;
+    function showToast(message, icon = '🎬') {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+
+      banner.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('translate-y-24', 'opacity-0');
+      }, 2800);
+    }
+
+    /**
+     * =========================================================================
+     * 8. INITIALIZATION ON WINDOW LOAD
+     * =========================================================================
+     */
+    window.onload = function () {
+      // Initial random roll
+      for (let i = 0; i < 6; i++) {
+        state.diceValues[i] = Math.floor(Math.random() * 6);
+      }
+      buildDiceGrid();
+      updateDiceTransforms(false);
+      renderPoster();
+    };
+  </script>
+</body>
+</html>
